@@ -46,7 +46,7 @@ public final class WelcomeActivity extends Activity {
     }
     private Button action(String value, boolean primary) {
         Button b=new Button(this); b.setText(value); b.setAllCaps(false); b.setTextSize(16);
-        b.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));
+        b.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));
         b.setTextColor(primary?INK:WHITE); b.setMinHeight(dp(54)); b.setMinimumHeight(dp(54));
         b.setPadding(dp(16),dp(12),dp(16),dp(12)); b.setElevation(0); b.setStateListAnimator(null);
         b.setBackgroundTintList(null);
@@ -111,7 +111,7 @@ public final class WelcomeActivity extends Activity {
         mark.setPadding(dp(8),dp(8),dp(8),dp(8));mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         page.addView(mark,new LinearLayout.LayoutParams(dp(88),dp(88)));
         TextView edition=label("LEGAL PRACTICE MANAGEMENT",11,GOLD);
-        edition.setLetterSpacing(0.12f);edition.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));
+        edition.setLetterSpacing(0.12f);edition.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));
         add(page,edition,20);
         TextView title=label("Advocate Office PRO",30,WHITE);
         title.setTypeface(android.graphics.Typeface.create("serif",android.graphics.Typeface.BOLD));
@@ -122,7 +122,7 @@ public final class WelcomeActivity extends Activity {
         card.setBackground(shape(PANEL,20,BORDER));card.setPadding(dp(16),dp(20),dp(16),dp(16));
         add(page,card,28);
         TextView heading=label("Your office",21,WHITE);
-        heading.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));heading.setGravity(Gravity.START);
+        heading.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));heading.setGravity(Gravity.START);
         add(card,heading,0);
         TextView details=label("Access your cases, clients, invoices and court reminders in your existing workspace.",14,MUTED);
         details.setGravity(Gravity.START);details.setLineSpacing(dp(3),1);add(card,details,8);

@@ -53,7 +53,7 @@ jobs:
           printf '%s\n' 'Google demo ads only. Debug APK is installable; release APK/AAB are unsigned and not Play-ready. Sign with the owner-controlled upload key before distribution.' > release-output/BUILD-NOTES.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Advocate-Office-PRO-Free-Android-2.3.0-Test-and-Unsigned-Release
+          name: Advocate-Office-PRO-Free-Android-2.3.1-Test-and-Unsigned-Release
           path: release-output/
           retention-days: 14
           if-no-files-found: error
