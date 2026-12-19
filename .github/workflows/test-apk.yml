@@ -1,4 +1,4 @@
-name: Android test APK
+name: Android test APK and release candidates
 on:
   workflow_dispatch:
   push:
@@ -8,7 +8,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -24,20 +24,29 @@ jobs:
           packages: ''
       - name: Install Android SDK packages
         run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
-      - name: Compile test-only APK
+      - name: Compile test-only debug APK
         run: gradle --no-daemon -PadsMode=test :app:assembleDebug
-      - name: Verify and prepare APK
+      - name: Compile test-only release APK and AAB
+        run: gradle --no-daemon -PadsMode=test :app:assembleRelease :app:bundleRelease
+      - name: Verify and prepare test artifacts
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p release-output
           cp app/build/outputs/apk/debug/app-debug.apk release-output/Advocate-Office-PRO-Free-Test.apk
+          cp app/build/outputs/apk/release/app-release-unsigned.apk release-output/Advocate-Office-PRO-Free-Release-Unsigned.apk
+          cp app/build/outputs/bundle/release/app-release.aab release-output/Advocate-Office-PRO-Free-Release-Unsigned.aab
           apksigner="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/35.0.0/apksigner"
           "$apksigner" verify --verbose --print-certs release-output/Advocate-Office-PRO-Free-Test.apk
-          sha256sum release-output/Advocate-Office-PRO-Free-Test.apk | tee release-output/SHA256.txt
+          unzip -tq release-output/Advocate-Office-PRO-Free-Release-Unsigned.apk
+          unzip -tq release-output/Advocate-Office-PRO-Free-Release-Unsigned.aab
+          (cd release-output && sha256sum *.apk *.aab > SHA256.txt)
+          printf '%s\n' 'Google demo ads only. Debug APK is installable; release APK/AAB are unsigned and not Play-ready. Sign with the owner-controlled upload key before distribution.' > release-output/BUILD-NOTES.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Advocate-Office-PRO-Free-Test-APK
+          name: Advocate-Office-PRO-Free-Android-2.3.0-Test-and-Unsigned-Release
           path: release-output/
           retention-days: 14
           if-no-files-found: error
+      - name: Android lint
+        run: gradle --no-daemon -PadsMode=test :app:lintDebug

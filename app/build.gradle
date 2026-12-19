@@ -17,15 +17,31 @@ if (mode == 'live') {
         admobApp.split('~')[0] != admobBanner.split('/')[0])
         throw new GradleException('Supply matching, non-demo AdMob application and banner IDs.')
 }
+// Signing credentials are supplied only through the environment, never committed.
+def signingVars = ['AOP_SIGNING_STORE_FILE','AOP_SIGNING_STORE_PASSWORD','AOP_SIGNING_KEY_ALIAS','AOP_SIGNING_KEY_PASSWORD']
+def signingValues = signingVars.collectEntries { [(it): providers.environmentVariable(it).getOrElse('')] }
+def hasSigning = signingValues.values().every { !it.isEmpty() }
+if (!hasSigning && signingValues.values().any { !it.isEmpty() })
+    throw new GradleException('Incomplete release signing environment.')
 android {
+    if (hasSigning) {
+        signingConfigs {
+            release {
+                storeFile file(signingValues['AOP_SIGNING_STORE_FILE'])
+                storePassword signingValues['AOP_SIGNING_STORE_PASSWORD']
+                keyAlias signingValues['AOP_SIGNING_KEY_ALIAS']
+                keyPassword signingValues['AOP_SIGNING_KEY_PASSWORD']
+            }
+        }
+    }
     namespace 'in.advocateoffice.pro.free'
     compileSdk 36
     defaultConfig {
         applicationId 'in.advocateoffice.pro.free'
         minSdk 24
         targetSdk 36
-        versionCode 3
-        versionName '2.2.0'
+        versionCode 4
+        versionName '2.3.0'
         manifestPlaceholders = [admobApplicationId: admobApp]
         buildConfigField 'String', 'ADS_MODE', '"' + mode + '"'
         buildConfigField 'String', 'ADS_BANNER_ID', '"' + admobBanner + '"'
@@ -33,7 +49,10 @@ android {
     buildFeatures { buildConfig true }
     buildTypes {
         debug {}
-        release { minifyEnabled false }
+        release {
+            minifyEnabled false
+            if (hasSigning) signingConfig signingConfigs.release
+        }
     }
 }
 // Never compile a debug variant configured to request real advertisements.

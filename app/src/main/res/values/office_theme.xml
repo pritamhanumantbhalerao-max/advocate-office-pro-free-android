@@ -1,0 +1,15 @@
+<resources>
+    <style name="Theme.Office.Base" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/office_navy</item>
+        <item name="android:colorAccent">@color/office_gold</item>
+        <item name="android:statusBarColor">@color/office_navy</item>
+        <item name="android:navigationBarColor">@color/office_navy</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+    <style name="Theme.Office.Launch" parent="Theme.Office.Base">
+        <item name="android:windowBackground">@drawable/office_splash</item>
+    </style>
+    <color name="office_navy">#0B192B</color>
+    <color name="office_gold">#E4BE75</color>
+</resources>

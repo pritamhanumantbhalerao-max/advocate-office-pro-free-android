@@ -2,5 +2,6 @@
     <string name="app_name">Advocate Office PRO — Free</string>
     <string name="launch_url">https://advocate-office-pro-subscription.pritamhanumantbhaler.chatgpt.site/android?workspace=1</string>
     <string name="asset_statements" translatable="false">[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"web","site":"https://advocate-office-pro-subscription.pritamhanumantbhaler.chatgpt.site"}}]</string>
-    <color name="brand_navy">#14283A</color>
+    <color name="brand_navy">#0B192B</color>
 </resources>
+
