@@ -67,10 +67,17 @@ public final class WelcomeActivity extends Activity {
         }
         if(android.os.Build.VERSION.SDK_INT>=30) {
             w.setDecorFitsSystemWindows(false);
-            android.view.WindowInsetsController c=w.getInsetsController();
+            android.view.WindowInsetsController c=w.getDecorView().getWindowInsetsController();
             if(c!=null)c.setSystemBarsAppearance(0,
                 android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS |
                 android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+            else scroll.post(() -> {
+                if (!available()) return;
+                android.view.WindowInsetsController attached=scroll.getWindowInsetsController();
+                if(attached!=null)attached.setSystemBarsAppearance(0,
+                    android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS |
+                    android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+            });
         } else {
             w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE |
                 View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
@@ -93,7 +100,6 @@ public final class WelcomeActivity extends Activity {
         ScrollView scroll=new ScrollView(this);
         scroll.setBackgroundColor(NAVY); scroll.setFillViewport(true);
         scroll.setClipToPadding(true); scroll.setVerticalScrollBarEnabled(false);
-        configureBars(scroll);
         android.widget.FrameLayout frame=new android.widget.FrameLayout(this);
         frame.setPadding(dp(12),dp(24),dp(12),dp(28));
         scroll.addView(frame,new ScrollView.LayoutParams(-1,-2));
@@ -161,7 +167,11 @@ public final class WelcomeActivity extends Activity {
             });
             slot=new LinearLayout(this);slot.setGravity(Gravity.CENTER);add(page,slot,12);
         }
-        setContentView(scroll);scroll.requestApplyInsets();
+        // Install the decor before accessing its WindowInsetsController.
+        // On Android 16 PhoneWindow.getInsetsController() can throw if decor is not created.
+        setContentView(scroll);
+        configureBars(scroll);
+        scroll.requestApplyInsets();
         if(live)refreshConsent();
     }
     private void refreshConsent() {
