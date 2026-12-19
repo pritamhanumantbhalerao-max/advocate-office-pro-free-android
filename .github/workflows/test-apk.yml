@@ -24,6 +24,15 @@ jobs:
           packages: ''
       - name: Install Android SDK packages
         run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - name: Android lint (debug and release)
+        run: gradle --no-daemon --console=plain -PadsMode=test :app:lintDebug :app:lintRelease
+      - name: Print full lint reports
+        if: always()
+        shell: bash
+        run: |
+          if [ -d app/build ]; then
+            find app/build -type f -name 'lint-results-*.txt' -print -exec cat {} \;
+          fi
       - name: Compile test-only debug APK
         run: gradle --no-daemon -PadsMode=test :app:assembleDebug
       - name: Compile test-only release APK and AAB
@@ -48,5 +57,3 @@ jobs:
           path: release-output/
           retention-days: 14
           if-no-files-found: error
-      - name: Android lint
-        run: gradle --no-daemon -PadsMode=test :app:lintDebug
