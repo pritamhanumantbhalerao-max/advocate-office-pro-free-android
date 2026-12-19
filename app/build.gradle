@@ -1,6 +1,6 @@
 plugins { id 'com.android.application' }
 
-def mode = providers.gradleProperty('adsMode').getOrElse('test')
+def mode = providers.gradleProperty('adsMode').getOrElse('off')
 def demoApp = 'ca-app-pub-3940256099942544~3347511713'
 def demoBanner = 'ca-app-pub-3940256099942544/6300978111'
 if (!(mode in ['off','test','live'])) throw new GradleException('adsMode must be off, test or live.')
@@ -37,11 +37,11 @@ android {
     namespace 'in.advocateoffice.pro.free'
     compileSdk 36
     defaultConfig {
-        applicationId 'in.advocateoffice.pro.free'
+        applicationId 'in.advocateoffice.pro.publicfree'
         minSdk 24
         targetSdk 36
-        versionCode 6
-        versionName '2.3.2'
+        versionCode 1
+        versionName '1.0.0'
         manifestPlaceholders = [admobApplicationId: admobApp]
         buildConfigField 'String', 'ADS_MODE', '"' + mode + '"'
         buildConfigField 'String', 'ADS_BANNER_ID', '"' + admobBanner + '"'
