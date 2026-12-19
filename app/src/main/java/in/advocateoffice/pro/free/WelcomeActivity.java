@@ -143,7 +143,7 @@ public final class WelcomeActivity extends Activity {
         });
         Button info=action("Privacy information",false);add(card,info,10);
         info.setOnClickListener(v -> {
-            try {startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://advocate-office-pro-free-info.onrender.com/app-privacy.html")));}
+            try {startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://advocate-office-public-free.onrender.com/privacy.html")));}
             catch (android.content.ActivityNotFoundException e) {android.widget.Toast.makeText(this,"Open the website to review privacy information.",android.widget.Toast.LENGTH_LONG).show();}
         });
         TextView foot=label("Free edition  •  Office workspace stays ad-free",12,MUTED);add(page,foot,16);
