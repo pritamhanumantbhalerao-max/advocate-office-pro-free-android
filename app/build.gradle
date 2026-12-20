@@ -7,6 +7,7 @@ def demoInterstitial = 'ca-app-pub-3940256099942544/1033173712'
 if (!(mode in ['off','test','live'])) throw new GradleException('adsMode must be off, test or live.')
 def admobApp = demoApp
 def admobBanner = demoBanner
+def admobOfficeBanner = demoBanner
 def admobInterstitial = demoInterstitial
 def officeAds = mode == 'test'
 if (mode == 'live') {
@@ -14,7 +15,8 @@ if (mode == 'live') {
         throw new GradleException('Live ads require verified AdMob account, app, published consent messages and privacy review.')
     admobApp = providers.gradleProperty('admobAppId').getOrElse('ca-app-pub-7882277910216473~2636472747')
     admobBanner = providers.gradleProperty('admobBannerId').getOrElse('ca-app-pub-7882277910216473/2753535586')
-    admobInterstitial = providers.gradleProperty('admobInterstitialId').getOrElse('')
+    admobInterstitial = providers.gradleProperty('admobInterstitialId').getOrElse('ca-app-pub-7882277910216473/6804918084')
+    admobOfficeBanner = providers.gradleProperty('admobOfficeBannerId').getOrElse('ca-app-pub-7882277910216473/4293791466')
     officeAds = providers.gradleProperty('officeAdsApproved').getOrElse('false') == 'true'
     if (!(admobApp ==~ /ca-app-pub-[0-9]{16}~[0-9]+/) ||
         !(admobBanner ==~ /ca-app-pub-[0-9]{16}\/[0-9]+/) ||
@@ -22,7 +24,10 @@ if (mode == 'live') {
         admobApp.split('~')[0] != admobBanner.split('/')[0] ||
         !(admobInterstitial ==~ /ca-app-pub-[0-9]{16}\/[0-9]+/) ||
         admobInterstitial.contains('3940256099942544') ||
-        admobApp.split('~')[0] != admobInterstitial.split('/')[0])
+        admobApp.split('~')[0] != admobInterstitial.split('/')[0] ||
+        !(admobOfficeBanner ==~ /ca-app-pub-[0-9]{16}\/[0-9]+/) ||
+        admobOfficeBanner.contains('3940256099942544') ||
+        admobApp.split('~')[0] != admobOfficeBanner.split('/')[0])
         throw new GradleException('Supply matching, non-demo AdMob application, banner and interstitial IDs.')
 }
 // Signing credentials are supplied only through the environment, never committed.
@@ -53,6 +58,7 @@ android {
         manifestPlaceholders = [admobApplicationId: admobApp]
         buildConfigField 'String', 'ADS_MODE', '"' + mode + '"'
         buildConfigField 'String', 'ADS_BANNER_ID', '"' + admobBanner + '"'
+        buildConfigField 'String', 'ADS_OFFICE_BANNER_ID', '"' + admobOfficeBanner + '"'
         buildConfigField 'String', 'ADS_INTERSTITIAL_ID', '"' + admobInterstitial + '"'
         buildConfigField 'boolean', 'ADS_OFFICE_ENABLED', String.valueOf(officeAds)
     }

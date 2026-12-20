@@ -118,7 +118,7 @@ final class NativeAds {
             final AdView ad=new AdView(activity);
             banner=ad;bannerLoaded=false;bannerResumed=true;
             ad.setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(activity,bannerWidth));
-            ad.setAdUnitId(BuildConfig.ADS_BANNER_ID);
+            ad.setAdUnitId(interstitialEnabled?BuildConfig.ADS_BANNER_ID:BuildConfig.ADS_OFFICE_BANNER_ID);
             ad.setAdListener(new AdListener(){
                 @Override public void onAdLoaded(){if(usable() && banner==ad){bannerLoaded=true;updateVisibility();android.util.Log.i("AOPAds","Adaptive banner loaded");}}
                 @Override public void onAdFailedToLoad(LoadAdError error){if(usable() && banner==ad){dropBanner();updateVisibility();}}

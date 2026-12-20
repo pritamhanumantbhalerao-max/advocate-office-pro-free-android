@@ -1,0 +1,7 @@
+# Ads in version 2.4.2
+
+- Test mode always uses Google's sample AdMob app, adaptive banner and interstitial IDs. It does not earn money.
+- Office banners are native views outside the protected first-party WebView. No record values, credentials, names, URLs or other office data are passed to ad requests. Banners are eligible only on the six browse tabs (dashboard, invoices, case list, office wallet, office tools and clients), and hide on login, locked/loading, form focus, menu, preview, modal or background.
+- Educational guide ads use explicit chapter transitions. No fullscreen ads on sign-in, exit, saving, or protected office navigation. Minimum two forward chapter transitions, 30 seconds since entry, two minutes between ad attempts, max 3 impressions per 20 minutes in process. The production interstitial unit has an additional server-side cap of 3 impressions per 20 minutes.
+- Verified AdMob unit mappings are in Gradle. Real ads remain gated behind `adsMode=live` and `adsApproved=true` for release variants only. Office live banners additionally require `officeAdsApproved=true`. Prior to any live release, complete app store listing/link, AdMob review, payment identity checks, UMP consent configuration, and revise and publish the app/web privacy disclosure for native advertising on signed-in browse screens. Verify consent and ads with test devices before public rollout. Use owner-controlled signing.
+- No changes to the existing private office database, public login/OTP, or separate personal office.
