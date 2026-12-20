@@ -20,6 +20,7 @@ public final class OfficeActivity extends ComponentActivity {
     private TextView message;
     private Button retry, guides;
     private NativeAds ads;
+    private CourtExportLink courtExport;
     private boolean resumed, pageReady, checking, backInFlight;
     private int navigationEpoch;
     private final Handler handler=new Handler(Looper.getMainLooper());
@@ -105,13 +106,17 @@ public final class OfficeActivity extends ComponentActivity {
                 catch(android.content.ActivityNotFoundException e){fileCallback.onReceiveValue(null);fileCallback=null;return true;}
             }
         });
+        courtExport=new CourtExportLink(this,web,()->{
+            if(!resumed||!pageReady||failed||web==null||web.getUrl()==null)return false;
+            Uri current=Uri.parse(web.getUrl());return firstParty(current)&&"/office.html".equals(current.getPath());
+        });
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest request){
                 if(!request.isForMainFrame())return false;
-                Uri uri=request.getUrl();if(firstParty(uri))return false;external(uri);return true;
+                Uri uri=request.getUrl();if(courtExport!=null&&courtExport.command(uri,request.hasGesture()))return true;if(firstParty(uri))return false;external(uri);return true;
             }
             @Override public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon){
-                pageReady=false;navigationEpoch++;checking=false;backInFlight=false;hideAds();
+                pageReady=false;navigationEpoch++;checking=false;backInFlight=false;hideAds();if(courtExport!=null)courtExport.invalidate();
             }
             @Override public void onReceivedError(WebView v,WebResourceRequest req,WebResourceError err){
                 if(req.isForMainFrame()){failed=true;hideAds();message.setVisibility(View.VISIBLE);retry.setVisibility(View.VISIBLE);}
@@ -120,7 +125,7 @@ public final class OfficeActivity extends ComponentActivity {
                 h.cancel();failed=true;hideAds();message.setVisibility(View.VISIBLE);retry.setVisibility(View.VISIBLE);
             }
             @Override public void onPageFinished(WebView v,String u){
-                if(!failed){pageReady=true;message.setVisibility(View.GONE);retry.setVisibility(View.GONE);updateAdEligibility();}
+                if(!failed){pageReady=true;message.setVisibility(View.GONE);retry.setVisibility(View.GONE);updateAdEligibility();if(courtExport!=null)courtExport.resume();}
             }
         });
         web.setDownloadListener((url,ua,disposition,mime,length)->{
@@ -161,17 +166,18 @@ public final class OfficeActivity extends ComponentActivity {
 
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==CourtExportLink.PICK_DOCUMENT && courtExport!=null){courtExport.result(result,data);return;}
         if(request==4401 && fileCallback!=null){fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result,data));fileCallback=null;}
     }
     @Override protected void onResume(){
         super.onResume();resumed=true;if(web!=null)web.onResume();
-        if(ads!=null)ads.resume();handler.removeCallbacks(checkAds);handler.post(checkAds);
+        if(ads!=null)ads.resume();handler.removeCallbacks(checkAds);handler.post(checkAds);if(courtExport!=null)courtExport.resume();
     }
     @Override protected void onPause(){
-        resumed=false;navigationEpoch++;checking=false;handler.removeCallbacks(checkAds);hideAds();
+        resumed=false;navigationEpoch++;checking=false;handler.removeCallbacks(checkAds);hideAds();if(courtExport!=null)courtExport.invalidate();
         if(ads!=null)ads.pause();if(web!=null)web.onPause();super.onPause();
     }
-    @Override protected void onDestroy(){handler.removeCallbacks(checkAds);if(ads!=null)ads.destroy();if(fileCallback!=null)fileCallback.onReceiveValue(null);if(web!=null){root.removeView(web);web.destroy();}super.onDestroy();}
+    @Override protected void onDestroy(){handler.removeCallbacks(checkAds);if(courtExport!=null)courtExport.destroy();if(ads!=null)ads.destroy();if(fileCallback!=null)fileCallback.onReceiveValue(null);if(web!=null){root.removeView(web);web.destroy();}super.onDestroy();}
 }
 
 

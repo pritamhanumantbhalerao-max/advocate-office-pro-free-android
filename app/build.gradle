@@ -53,8 +53,8 @@ android {
         applicationId 'in.advocateoffice.pro.free'
         minSdk 24
         targetSdk 36
-        versionCode 10
-        versionName '2.4.3'
+        versionCode 11
+        versionName '2.4.4'
         manifestPlaceholders = [admobApplicationId: admobApp]
         buildConfigField 'String', 'ADS_MODE', '"' + mode + '"'
         buildConfigField 'String', 'ADS_BANNER_ID', '"' + admobBanner + '"'
