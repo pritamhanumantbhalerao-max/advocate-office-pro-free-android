@@ -1,6 +1,7 @@
 package in.advocateoffice.pro.free;
 
-import android.app.Activity;
+import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -10,7 +11,7 @@ import android.view.View;
 import android.webkit.*;
 import android.widget.*;
 
-public final class OfficeActivity extends Activity {
+public final class OfficeActivity extends ComponentActivity {
     private static final String HOST="advocate-office-public-free.onrender.com";
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
@@ -127,11 +128,9 @@ public final class OfficeActivity extends Activity {
             if("https".equalsIgnoreCase(uri.getScheme()))external(uri);
             else Toast.makeText(this,"For this download, use the office website in your browser.",Toast.LENGTH_LONG).show();
         });
-        if(android.os.Build.VERSION.SDK_INT>=33) {
-            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
-                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,
-                this::handleOfficeBack);
-        }
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed(){handleOfficeBack();}
+        });
         web.loadUrl(getString(R.string.launch_url));
         android.util.Log.i("AOPOffice","Direct office login route: "+getString(R.string.launch_url));
     }
@@ -159,8 +158,6 @@ public final class OfficeActivity extends Activity {
         }
         if(web.canGoBack())web.goBack();else finish();
     }
-    @SuppressWarnings("deprecation")
-    @Override public void onBackPressed(){handleOfficeBack();}
 
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
