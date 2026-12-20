@@ -17,7 +17,7 @@
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="https" android:host="advocate-office-pro-subscription.pritamhanumantbhaler.chatgpt.site" android:pathPrefix="/android"/>
+                <data android:scheme="https" android:host="advocate-office-public-free.onrender.com" android:pathPrefix="/login.html"/>
             </intent-filter>
         </activity>
         <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" android:exported="false"/>

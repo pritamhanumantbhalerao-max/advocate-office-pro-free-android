@@ -97,6 +97,7 @@ public final class WelcomeActivity extends Activity {
     }
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        final boolean guide = getIntent().getBooleanExtra("showGuide", false);
         ScrollView scroll=new ScrollView(this);
         scroll.setBackgroundColor(NAVY); scroll.setFillViewport(true);
         scroll.setClipToPadding(true); scroll.setVerticalScrollBarEnabled(false);
@@ -112,6 +113,7 @@ public final class WelcomeActivity extends Activity {
         page.setOrientation(LinearLayout.VERTICAL);page.setGravity(Gravity.CENTER_HORIZONTAL);
         frame.addView(page,new android.widget.FrameLayout.LayoutParams(-1,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
 
+        if (!guide) {
         android.widget.ImageView mark=new android.widget.ImageView(this);
         mark.setImageResource(R.drawable.office_mark); mark.setBackground(shape(PANEL,24,BORDER));
         mark.setPadding(dp(8),dp(8),dp(8),dp(8));mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -141,15 +143,42 @@ public final class WelcomeActivity extends Activity {
                 android.widget.Toast.makeText(this,"Unable to open the office. Please try again.",android.widget.Toast.LENGTH_LONG).show();
             }
         });
+        Button guideButton=action("Practice guide / कार्यालय मार्गदर्शक",false);add(card,guideButton,10);
+        guideButton.setOnClickListener(v -> startActivity(new Intent(this,WelcomeActivity.class).putExtra("showGuide",true)));
         Button info=action("Privacy information",false);add(card,info,10);
         info.setOnClickListener(v -> {
-            try {startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://advocate-office-pro-free-info.onrender.com/app-privacy.html")));}
+            try {startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://advocate-office-public-free.onrender.com/privacy.html")));}
             catch (android.content.ActivityNotFoundException e) {android.widget.Toast.makeText(this,"Open the website to review privacy information.",android.widget.Toast.LENGTH_LONG).show();}
         });
         TextView foot=label("Free edition  •  Office workspace stays ad-free",12,MUTED);add(page,foot,16);
-        if (test || live) {
+        } else {
+            Button back=action("‹ Back to office home",false);add(page,back,0);
+            back.setOnClickListener(v -> finish());
+            TextView title=label("Daily practice guide",26,WHITE);add(page,title,20);
+            TextView intro=label("A practical routine for organizing court dates, professional fee records and actual office transactions.",15,MUTED);
+            intro.setGravity(Gravity.START);add(page,intro,10);
+            String[][] topics={
+                {"1. Review the court diary","Check the saved hearings for today and the upcoming week. Verify the actual date with the official court portal or registry; a saved date may be stale. Keep the next preparation task brief and update the record after each hearing."},
+                {"2. Track fees clearly","Keep the invoice reference, agreed work, total charge and actual collection consistent. For example, a fictional bill of ₹10,000 with ₹4,000 received has ₹6,000 outstanding. Review the amount before sharing a payment reminder."},
+                {"3. Reconcile the cashbook","Record money only on its actual transaction date. Separate Cash, Bank and UPI entries. Closing recorded funds equal opening funds plus receipts minus expenses. Compare totals with the appropriate records and avoid duplicating invoice payments."},
+                {"4. Protect the office records","Use invented data during testing, export regular backups and keep the files in access-controlled storage. Sign out on shared devices. Never share your OTP or confidential case details with an advertiser."}
+            };
+            for(String[] topic:topics){
+                LinearLayout guideCard=new LinearLayout(this);guideCard.setOrientation(LinearLayout.VERTICAL);
+                guideCard.setBackground(shape(PANEL,16,BORDER));guideCard.setPadding(dp(16),dp(16),dp(16),dp(16));add(page,guideCard,14);
+                TextView heading=label(topic[0],18,WHITE);heading.setGravity(Gravity.START);add(guideCard,heading,0);
+                TextView copy=label(topic[1],15,MUTED);copy.setGravity(Gravity.START);copy.setLineSpacing(dp(3),1);add(guideCard,copy,8);
+            }
+            Button allGuides=action("More practice guides",false);add(page,allGuides,16);
+            allGuides.setOnClickListener(v -> {
+                try {startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://advocate-office-public-free.onrender.com/#guides")));}
+                catch(android.content.ActivityNotFoundException e){android.widget.Toast.makeText(this,"Open the website to read more guides.",android.widget.Toast.LENGTH_LONG).show();}
+            });
+        }
+        // Ads only on educational guide content, never on welcome/navigation or authenticated office.
+        if (guide && (test || live)) {
             status=label(test?"Google test ads":"Advertisements",12,MUTED);add(page,status,28);
-            TextView notice=label(test?"Demo ads only · No earnings":"Ads are limited to this welcome screen.",12,MUTED);
+            TextView notice=label(test?"Demo ads only · No earnings":"Ads are limited to this public educational guide.",12,MUTED);
             add(page,notice,4);
             retry=action(test?"Load test banner":"Retry ad",false);add(page,retry,10);
             retry.setOnClickListener(v -> {if(test)loadBanner();else refreshConsent();});
@@ -165,14 +194,14 @@ public final class WelcomeActivity extends Activity {
                     else unavailable("Ads unavailable. You can still open your office.");
                 });
             });
-            slot=new LinearLayout(this);slot.setGravity(Gravity.CENTER);add(page,slot,12);
+            slot=new LinearLayout(this);slot.setGravity(Gravity.CENTER);add(page,slot,28);
         }
         // Install the decor before accessing its WindowInsetsController.
         // On Android 16 PhoneWindow.getInsetsController() can throw if decor is not created.
         setContentView(scroll);
         configureBars(scroll);
         scroll.requestApplyInsets();
-        if(live)refreshConsent();
+        if(guide && live)refreshConsent();
     }
     private void refreshConsent() {
         if(!available() || requesting || !live)return;

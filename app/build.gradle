@@ -9,8 +9,8 @@ def admobBanner = demoBanner
 if (mode == 'live') {
     if (providers.gradleProperty('adsApproved').getOrElse('false') != 'true')
         throw new GradleException('Live ads require verified AdMob account, app, published consent messages and privacy review.')
-    admobApp = providers.gradleProperty('admobAppId').getOrElse('')
-    admobBanner = providers.gradleProperty('admobBannerId').getOrElse('')
+    admobApp = providers.gradleProperty('admobAppId').getOrElse('ca-app-pub-7882277910216473~2636472747')
+    admobBanner = providers.gradleProperty('admobBannerId').getOrElse('ca-app-pub-7882277910216473/2753535586')
     if (!(admobApp ==~ /ca-app-pub-[0-9]{16}~[0-9]+/) ||
         !(admobBanner ==~ /ca-app-pub-[0-9]{16}\/[0-9]+/) ||
         admobApp.contains('3940256099942544') || admobBanner.contains('3940256099942544') ||
@@ -40,8 +40,8 @@ android {
         applicationId 'in.advocateoffice.pro.free'
         minSdk 24
         targetSdk 36
-        versionCode 6
-        versionName '2.3.2'
+        versionCode 7
+        versionName '2.4.0'
         manifestPlaceholders = [admobApplicationId: admobApp]
         buildConfigField 'String', 'ADS_MODE', '"' + mode + '"'
         buildConfigField 'String', 'ADS_BANNER_ID', '"' + admobBanner + '"'
