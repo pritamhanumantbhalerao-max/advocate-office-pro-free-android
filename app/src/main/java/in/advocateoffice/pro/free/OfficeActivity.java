@@ -19,7 +19,7 @@ public final class OfficeActivity extends Activity {
     private TextView message;
     private Button retry, guides;
     private NativeAds ads;
-    private boolean resumed, pageReady, checking;
+    private boolean resumed, pageReady, checking, backInFlight;
     private int navigationEpoch;
     private final Handler handler=new Handler(Looper.getMainLooper());
     // Only a boolean is returned from the first-party page. No office data goes to the ad SDK.
@@ -110,7 +110,7 @@ public final class OfficeActivity extends Activity {
                 Uri uri=request.getUrl();if(firstParty(uri))return false;external(uri);return true;
             }
             @Override public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon){
-                pageReady=false;navigationEpoch++;checking=false;hideAds();
+                pageReady=false;navigationEpoch++;checking=false;backInFlight=false;hideAds();
             }
             @Override public void onReceivedError(WebView v,WebResourceRequest req,WebResourceError err){
                 if(req.isForMainFrame()){failed=true;hideAds();message.setVisibility(View.VISIBLE);retry.setVisibility(View.VISIBLE);}
@@ -130,11 +130,38 @@ public final class OfficeActivity extends Activity {
         if(android.os.Build.VERSION.SDK_INT>=33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                 android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,
-                () -> { if(web!=null && web.canGoBack())web.goBack();else finish(); });
+                this::handleOfficeBack);
         }
         web.loadUrl(getString(R.string.launch_url));
         android.util.Log.i("AOPOffice","Direct office login route: "+getString(R.string.launch_url));
     }
+    // First dismiss the first-party office's sheet, editor, menu or previous in-page
+    // route. The boolean response contains no office records or credentials.
+    private void handleOfficeBack(){
+        if(isFinishing()||isDestroyed()||backInFlight)return;
+        if(web==null){finish();return;}
+        String current=web.getUrl();
+        Uri uri=current==null?null:Uri.parse(current);
+        if(!failed&&pageReady&&uri!=null&&firstParty(uri)&&"/office.html".equals(uri.getPath())){
+            backInFlight=true;
+            final int epoch=navigationEpoch;
+            web.evaluateJavascript("(function(){try{return typeof window.aopOfficeBack==='function'?window.aopOfficeBack():null}catch(e){return null}})()",value->{
+                backInFlight=false;
+                if(isFinishing()||isDestroyed()||epoch!=navigationEpoch)return;
+                if("true".equals(value))return;
+                if("false".equals(value)){
+                    new android.app.AlertDialog.Builder(this).setTitle("Close office?")
+                        .setMessage("Saved records stay in your account. Finish saving any open work before closing.")
+                        .setNegativeButton("Stay",null).setPositiveButton("Close",(d,w)->finish()).show();
+                }else if(web.canGoBack())web.goBack();else finish();
+            });
+            return;
+        }
+        if(web.canGoBack())web.goBack();else finish();
+    }
+    @SuppressWarnings("deprecation")
+    @Override public void onBackPressed(){handleOfficeBack();}
+
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
         if(request==4401 && fileCallback!=null){fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result,data));fileCallback=null;}
@@ -149,4 +176,5 @@ public final class OfficeActivity extends Activity {
     }
     @Override protected void onDestroy(){handler.removeCallbacks(checkAds);if(ads!=null)ads.destroy();if(fileCallback!=null)fileCallback.onReceiveValue(null);if(web!=null){root.removeView(web);web.destroy();}super.onDestroy();}
 }
+
 
