@@ -21,6 +21,7 @@ public final class OfficeActivity extends ComponentActivity {
     private Button retry, guides;
     private NativeAds ads;
     private CourtExportLink courtExport;
+    private OfficeSplash splash;
     private boolean resumed, pageReady, checking, backInFlight;
     private int navigationEpoch;
     private final Handler handler=new Handler(Looper.getMainLooper());
@@ -37,7 +38,7 @@ public final class OfficeActivity extends ComponentActivity {
         handler.postDelayed(this,850);
     }};
     private void updateAdEligibility(){
-        if(web==null||!resumed||!pageReady||failed||web.getUrl()==null) {hideAds();return;}
+        if(web==null||!resumed||!pageReady||failed||(splash!=null&&splash.showing())||web.getUrl()==null) {hideAds();return;}
         Uri uri=Uri.parse(web.getUrl());
         if(!firstParty(uri)||!"/office.html".equals(uri.getPath())){hideAds();return;}
         if(android.os.Build.VERSION.SDK_INT>=30 && root.getRootWindowInsets()!=null &&
@@ -78,7 +79,8 @@ public final class OfficeActivity extends ComponentActivity {
             } else v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());
             return i;
         });
-        setContentView(root);root.requestApplyInsets();
+        FrameLayout shell=new FrameLayout(this);shell.setBackgroundColor(0xff0b192b);shell.addView(root,new FrameLayout.LayoutParams(-1,-1));
+        setContentView(shell);root.requestApplyInsets();
         web=new WebView(this);web.setBackgroundColor(0xff0b192b);
         web.setContentDescription("Office sign in and workspace");
         root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
@@ -119,13 +121,13 @@ public final class OfficeActivity extends ComponentActivity {
                 pageReady=false;navigationEpoch++;checking=false;backInFlight=false;hideAds();if(courtExport!=null)courtExport.invalidate();
             }
             @Override public void onReceivedError(WebView v,WebResourceRequest req,WebResourceError err){
-                if(req.isForMainFrame()){failed=true;hideAds();message.setVisibility(View.VISIBLE);retry.setVisibility(View.VISIBLE);}
+                if(req.isForMainFrame()){failed=true;hideAds();if(splash!=null)splash.fail();message.setText("Could not load the office. Check your internet connection.");message.setVisibility(View.VISIBLE);retry.setVisibility(View.VISIBLE);}
             }
             @Override public void onReceivedSslError(WebView v,SslErrorHandler h,android.net.http.SslError err) {
-                h.cancel();failed=true;hideAds();message.setVisibility(View.VISIBLE);retry.setVisibility(View.VISIBLE);
+                h.cancel();failed=true;hideAds();if(splash!=null)splash.fail();message.setText("Secure connection unavailable. Please try again.");message.setVisibility(View.VISIBLE);retry.setVisibility(View.VISIBLE);
             }
             @Override public void onPageFinished(WebView v,String u){
-                if(!failed){pageReady=true;message.setVisibility(View.GONE);retry.setVisibility(View.GONE);updateAdEligibility();if(courtExport!=null)courtExport.resume();}
+                if(!failed){pageReady=true;message.setVisibility(View.GONE);retry.setVisibility(View.GONE);if(splash!=null)splash.finish();updateAdEligibility();if(courtExport!=null)courtExport.resume();}
             }
         });
         web.setDownloadListener((url,ua,disposition,mime,length)->{
@@ -135,6 +137,12 @@ public final class OfficeActivity extends ComponentActivity {
         });
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed(){handleOfficeBack();}
+        });
+        splash=new OfficeSplash(this,shell,root,()->{
+            if(!pageReady&&!failed){
+                message.setText("Still loading. Check your connection or retry.");
+                message.setVisibility(View.VISIBLE);retry.setVisibility(View.VISIBLE);
+            }
         });
         web.loadUrl(getString(R.string.launch_url));
         android.util.Log.i("AOPOffice","Direct office login route: "+getString(R.string.launch_url));
@@ -177,7 +185,7 @@ public final class OfficeActivity extends ComponentActivity {
         resumed=false;navigationEpoch++;checking=false;handler.removeCallbacks(checkAds);hideAds();if(courtExport!=null)courtExport.invalidate();
         if(ads!=null)ads.pause();if(web!=null)web.onPause();super.onPause();
     }
-    @Override protected void onDestroy(){handler.removeCallbacks(checkAds);if(courtExport!=null)courtExport.destroy();if(ads!=null)ads.destroy();if(fileCallback!=null)fileCallback.onReceiveValue(null);if(web!=null){root.removeView(web);web.destroy();}super.onDestroy();}
+    @Override protected void onDestroy(){handler.removeCallbacks(checkAds);if(courtExport!=null)courtExport.destroy();if(splash!=null)splash.destroy();if(ads!=null)ads.destroy();if(fileCallback!=null)fileCallback.onReceiveValue(null);if(web!=null){root.removeView(web);web.destroy();}super.onDestroy();}
 }
 
 
