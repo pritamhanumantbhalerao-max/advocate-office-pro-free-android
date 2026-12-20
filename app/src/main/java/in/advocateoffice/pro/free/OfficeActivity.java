@@ -81,6 +81,11 @@ public final class OfficeActivity extends Activity {
             if("https".equalsIgnoreCase(uri.getScheme()))external(uri);
             else Toast.makeText(this,"For this download, use the office website in your browser.",Toast.LENGTH_LONG).show();
         });
+        if(android.os.Build.VERSION.SDK_INT>=33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                () -> { if(web!=null && web.canGoBack())web.goBack();else finish(); });
+        }
         web.loadUrl(getString(R.string.launch_url));
         android.util.Log.i("AOPOffice","Direct office login route: "+getString(R.string.launch_url));
     }
@@ -88,6 +93,5 @@ public final class OfficeActivity extends Activity {
         super.onActivityResult(request,result,data);
         if(request==4401 && fileCallback!=null){fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result,data));fileCallback=null;}
     }
-    @Override public void onBackPressed(){if(web!=null && web.canGoBack())web.goBack();else super.onBackPressed();}
     @Override protected void onDestroy(){if(fileCallback!=null)fileCallback.onReceiveValue(null);if(web!=null){root.removeView(web);web.destroy();}super.onDestroy();}
 }
