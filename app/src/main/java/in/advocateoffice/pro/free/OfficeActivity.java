@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
 import android.webkit.*;
 import android.widget.*;
@@ -15,7 +17,43 @@ public final class OfficeActivity extends Activity {
     private boolean failed;
     private LinearLayout root;
     private TextView message;
-    private Button retry;
+    private Button retry, guides;
+    private NativeAds ads;
+    private boolean resumed, pageReady, checking;
+    private int navigationEpoch;
+    private final Handler handler=new Handler(Looper.getMainLooper());
+    // Only a boolean is returned from the first-party page. No office data goes to the ad SDK.
+    private static final String AD_ELIGIBILITY =
+        "(function(){try{if(location.pathname!='/office.html'||!document.body||document.body.classList.contains('locked'))return false;" +
+        "var f=document.activeElement;if(f&&f.matches('input,textarea,select,[contenteditable=true]'))return false;" +
+        "var modal=document.querySelector('#cashEditOverlay:not([hidden]),#invoicePreview:not(.hidden),dialog[open],[aria-modal=true]');if(modal)return false;" +
+        "if(document.getElementById('mobileMenu')&&!document.getElementById('mobileMenu').hidden)return false;" +
+        "return !!document.querySelector('#dashboard.page:not(.hidden),#invoices.page:not(.hidden),#caseList.page:not(.hidden),#wallet.page:not(.hidden),#officeTools.page:not(.hidden),#clients.page:not(.hidden)');}catch(e){return false;}})()";
+    private final Runnable checkAds=new Runnable(){@Override public void run(){
+        if(!resumed||isFinishing()||isDestroyed())return;
+        updateAdEligibility();
+        handler.postDelayed(this,850);
+    }};
+    private void updateAdEligibility(){
+        if(web==null||!resumed||!pageReady||failed||web.getUrl()==null) {hideAds();return;}
+        Uri uri=Uri.parse(web.getUrl());
+        if(!firstParty(uri)||!"/office.html".equals(uri.getPath())){hideAds();return;}
+        if(android.os.Build.VERSION.SDK_INT>=30 && root.getRootWindowInsets()!=null &&
+            root.getRootWindowInsets().isVisible(android.view.WindowInsets.Type.ime())){hideAds();return;}
+        if(checking)return;
+        checking=true;final int epoch=navigationEpoch;
+        web.evaluateJavascript(AD_ELIGIBILITY,value->{
+            checking=false;
+            if(epoch!=navigationEpoch||!resumed||!pageReady||failed||isFinishing()||isDestroyed())return;
+            boolean eligible="true".equals(value);
+            guides.setVisibility(eligible?View.VISIBLE:View.GONE);
+            if(ads!=null)ads.setEligible(eligible);
+        });
+    }
+    private void hideAds(){
+        if(ads!=null)ads.setEligible(false);
+        if(guides!=null)guides.setVisibility(View.GONE);
+    }
 
     private static boolean firstParty(Uri uri) {
         return "https".equalsIgnoreCase(uri.getScheme()) && HOST.equalsIgnoreCase(uri.getHost())
@@ -47,6 +85,11 @@ public final class OfficeActivity extends Activity {
         root.addView(message,new LinearLayout.LayoutParams(-1,-2));message.setVisibility(View.GONE);
         retry=new Button(this);retry.setText("Retry sign in");root.addView(retry);retry.setVisibility(View.GONE);
         retry.setOnClickListener(v->{ failed=false;message.setVisibility(View.GONE);retry.setVisibility(View.GONE);web.loadUrl(getString(R.string.launch_url)); });
+        guides=new Button(this);guides.setText("Practice Guides / कार्यालय मार्गदर्शक");
+        guides.setTextSize(13);guides.setAllCaps(false);guides.setVisibility(View.GONE);
+        root.addView(guides,new LinearLayout.LayoutParams(-1,-2));
+        guides.setOnClickListener(v->startActivity(new Intent(this,WelcomeActivity.class).putExtra("showGuide",true)));
+        if(BuildConfig.ADS_OFFICE_ENABLED)ads=new NativeAds(this,root,false);
         WebSettings settings=web.getSettings();
         settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);
@@ -66,14 +109,17 @@ public final class OfficeActivity extends Activity {
                 if(!request.isForMainFrame())return false;
                 Uri uri=request.getUrl();if(firstParty(uri))return false;external(uri);return true;
             }
+            @Override public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon){
+                pageReady=false;navigationEpoch++;checking=false;hideAds();
+            }
             @Override public void onReceivedError(WebView v,WebResourceRequest req,WebResourceError err){
-                if(req.isForMainFrame()){failed=true;message.setVisibility(View.VISIBLE);retry.setVisibility(View.VISIBLE);}
+                if(req.isForMainFrame()){failed=true;hideAds();message.setVisibility(View.VISIBLE);retry.setVisibility(View.VISIBLE);}
             }
             @Override public void onReceivedSslError(WebView v,SslErrorHandler h,android.net.http.SslError err) {
-                h.cancel();failed=true;message.setVisibility(View.VISIBLE);retry.setVisibility(View.VISIBLE);
+                h.cancel();failed=true;hideAds();message.setVisibility(View.VISIBLE);retry.setVisibility(View.VISIBLE);
             }
             @Override public void onPageFinished(WebView v,String u){
-                if(!failed){message.setVisibility(View.GONE);retry.setVisibility(View.GONE);}
+                if(!failed){pageReady=true;message.setVisibility(View.GONE);retry.setVisibility(View.GONE);updateAdEligibility();}
             }
         });
         web.setDownloadListener((url,ua,disposition,mime,length)->{
@@ -93,5 +139,14 @@ public final class OfficeActivity extends Activity {
         super.onActivityResult(request,result,data);
         if(request==4401 && fileCallback!=null){fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result,data));fileCallback=null;}
     }
-    @Override protected void onDestroy(){if(fileCallback!=null)fileCallback.onReceiveValue(null);if(web!=null){root.removeView(web);web.destroy();}super.onDestroy();}
+    @Override protected void onResume(){
+        super.onResume();resumed=true;if(web!=null)web.onResume();
+        if(ads!=null)ads.resume();handler.removeCallbacks(checkAds);handler.post(checkAds);
+    }
+    @Override protected void onPause(){
+        resumed=false;navigationEpoch++;checking=false;handler.removeCallbacks(checkAds);hideAds();
+        if(ads!=null)ads.pause();if(web!=null)web.onPause();super.onPause();
+    }
+    @Override protected void onDestroy(){handler.removeCallbacks(checkAds);if(ads!=null)ads.destroy();if(fileCallback!=null)fileCallback.onReceiveValue(null);if(web!=null){root.removeView(web);web.destroy();}super.onDestroy();}
 }
+

@@ -24,6 +24,8 @@ jobs:
           packages: ''
       - name: Install Android SDK packages
         run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - name: Verify ad screen eligibility
+        run: node scripts/ad-eligibility-test.cjs
       - name: Android lint (debug and release)
         run: gradle --no-daemon --console=plain -PadsMode=test :app:lintDebug :app:lintRelease
       - name: Print full lint reports
@@ -37,7 +39,7 @@ jobs:
         run: gradle --no-daemon -PadsMode=test :app:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: Advocate-Office-PRO-Free-2.4.1-Debug-APK
+          name: Advocate-Office-PRO-Free-2.4.2-Debug-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
           if-no-files-found: error
@@ -81,7 +83,8 @@ jobs:
           printf '%s\n' 'Google demo ads only. Debug APK is installable; release APK/AAB are unsigned and not Play-ready. Sign with the owner-controlled upload key before distribution.' > release-output/BUILD-NOTES.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Advocate-Office-PRO-Free-Android-2.4.1-Test-and-Unsigned-Release
+          name: Advocate-Office-PRO-Free-Android-2.4.2-Test-and-Unsigned-Release
           path: release-output/
           retention-days: 14
           if-no-files-found: error
+

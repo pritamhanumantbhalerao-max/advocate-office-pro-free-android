@@ -21,7 +21,7 @@ for n in 1 2; do
  adb logcat -d -s AOPOffice:I | grep -F 'Direct office login route: https://advocate-office-public-free.onrender.com/login.html'
  adb shell uiautomator dump /sdcard/aop-ui.xml
  adb pull /sdcard/aop-ui.xml "smoke-output/login-$n.xml"
- if grep -qF 'Open your office' "smoke-output/login-$n.xml"; then exit 1; fi
+ if grep -qE 'Open your office|Google test advertisement|Advertising privacy choices' "smoke-output/login-$n.xml"; then exit 1; fi
 done
 adb shell am force-stop "$pkg"
 adb shell am start -W -a android.intent.action.VIEW -n "$pkg/.WelcomeActivity" --ez showGuide true
@@ -29,5 +29,22 @@ sleep 3
 adb shell uiautomator dump /sdcard/aop-guide.xml
 adb pull /sdcard/aop-guide.xml smoke-output/guide.xml
 grep -qF 'Daily practice guide' smoke-output/guide.xml
+grep -qF 'Review the court diary' smoke-output/guide.xml
+coords=$(python3 - <<'PYXML'
+import re, xml.etree.ElementTree as ET
+for n in ET.parse('smoke-output/guide.xml').iter('node'):
+    if n.get('text')=='Next guide':
+        a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds','')))
+        print((a+c)//2,(b+d)//2)
+        break
+else: raise SystemExit('Next guide button missing')
+PYXML
+)
+adb shell input tap $coords
+sleep 2
+adb shell uiautomator dump /sdcard/aop-guide2.xml
+adb pull /sdcard/aop-guide2.xml smoke-output/guide2.xml
+grep -qF 'Track fees clearly' smoke-output/guide2.xml
 if adb logcat -b crash -d | grep -F "Process: $pkg"; then exit 1; fi
-echo "PASS: direct first-party login activity twice, guide screen accessible, no crash."
+echo "PASS: direct first-party login activity twice, guide chapter transition, no login ads, no crash."
+

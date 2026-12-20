@@ -2,20 +2,28 @@ plugins { id 'com.android.application' }
 
 def mode = providers.gradleProperty('adsMode').getOrElse('test')
 def demoApp = 'ca-app-pub-3940256099942544~3347511713'
-def demoBanner = 'ca-app-pub-3940256099942544/6300978111'
+def demoBanner = 'ca-app-pub-3940256099942544/9214589741'
+def demoInterstitial = 'ca-app-pub-3940256099942544/1033173712'
 if (!(mode in ['off','test','live'])) throw new GradleException('adsMode must be off, test or live.')
 def admobApp = demoApp
 def admobBanner = demoBanner
+def admobInterstitial = demoInterstitial
+def officeAds = mode == 'test'
 if (mode == 'live') {
     if (providers.gradleProperty('adsApproved').getOrElse('false') != 'true')
         throw new GradleException('Live ads require verified AdMob account, app, published consent messages and privacy review.')
     admobApp = providers.gradleProperty('admobAppId').getOrElse('ca-app-pub-7882277910216473~2636472747')
     admobBanner = providers.gradleProperty('admobBannerId').getOrElse('ca-app-pub-7882277910216473/2753535586')
+    admobInterstitial = providers.gradleProperty('admobInterstitialId').getOrElse('')
+    officeAds = providers.gradleProperty('officeAdsApproved').getOrElse('false') == 'true'
     if (!(admobApp ==~ /ca-app-pub-[0-9]{16}~[0-9]+/) ||
         !(admobBanner ==~ /ca-app-pub-[0-9]{16}\/[0-9]+/) ||
         admobApp.contains('3940256099942544') || admobBanner.contains('3940256099942544') ||
-        admobApp.split('~')[0] != admobBanner.split('/')[0])
-        throw new GradleException('Supply matching, non-demo AdMob application and banner IDs.')
+        admobApp.split('~')[0] != admobBanner.split('/')[0] ||
+        !(admobInterstitial ==~ /ca-app-pub-[0-9]{16}\/[0-9]+/) ||
+        admobInterstitial.contains('3940256099942544') ||
+        admobApp.split('~')[0] != admobInterstitial.split('/')[0])
+        throw new GradleException('Supply matching, non-demo AdMob application, banner and interstitial IDs.')
 }
 // Signing credentials are supplied only through the environment, never committed.
 def signingVars = ['AOP_SIGNING_STORE_FILE','AOP_SIGNING_STORE_PASSWORD','AOP_SIGNING_KEY_ALIAS','AOP_SIGNING_KEY_PASSWORD']
@@ -40,11 +48,13 @@ android {
         applicationId 'in.advocateoffice.pro.free'
         minSdk 24
         targetSdk 36
-        versionCode 8
-        versionName '2.4.1'
+        versionCode 9
+        versionName '2.4.2'
         manifestPlaceholders = [admobApplicationId: admobApp]
         buildConfigField 'String', 'ADS_MODE', '"' + mode + '"'
         buildConfigField 'String', 'ADS_BANNER_ID', '"' + admobBanner + '"'
+        buildConfigField 'String', 'ADS_INTERSTITIAL_ID', '"' + admobInterstitial + '"'
+        buildConfigField 'boolean', 'ADS_OFFICE_ENABLED', String.valueOf(officeAds)
     }
     buildFeatures { buildConfig true }
     buildTypes {
@@ -66,3 +76,4 @@ dependencies {
     implementation 'com.google.android.gms:play-services-ads:25.6.0'
     implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
 }
+
