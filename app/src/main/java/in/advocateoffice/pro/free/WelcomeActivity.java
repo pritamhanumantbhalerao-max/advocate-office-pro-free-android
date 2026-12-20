@@ -118,7 +118,7 @@ public final class WelcomeActivity extends Activity {
                 } catch(RuntimeException ignored) { /* Optional launcher shortcut. */ }
             }
             try {
-                startActivity(new Intent(this,com.google.androidbrowserhelper.trusted.LauncherActivity.class));
+                startActivity(new Intent(this,OfficeActivity.class));
                 leaving=true;
                 finish();
                 return;
@@ -165,7 +165,7 @@ public final class WelcomeActivity extends Activity {
         Button office=action("Open your office",true);add(card,office,20);
         office.setOnClickListener(v -> {
             try {
-                startActivity(new Intent(this,com.google.androidbrowserhelper.trusted.LauncherActivity.class));
+                startActivity(new Intent(this,OfficeActivity.class));
                 leaving=true;removeBanner();finish();
             } catch(android.content.ActivityNotFoundException e) {
                 android.widget.Toast.makeText(this,"Unable to open the office. Please try again.",android.widget.Toast.LENGTH_LONG).show();

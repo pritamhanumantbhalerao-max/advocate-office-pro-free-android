@@ -35,6 +35,12 @@ jobs:
           fi
       - name: Compile test-only debug APK
         run: gradle --no-daemon -PadsMode=test :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Advocate-Office-PRO-Free-2.4.1-Debug-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+          if-no-files-found: error
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
