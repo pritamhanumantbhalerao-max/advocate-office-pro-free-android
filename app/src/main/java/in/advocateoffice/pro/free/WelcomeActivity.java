@@ -98,6 +98,31 @@ public final class WelcomeActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         final boolean guide = getIntent().getBooleanExtra("showGuide", false);
+        // Launch the existing first-party OTP screen directly. No native credential collection.
+        if (!guide) {
+            if (android.os.Build.VERSION.SDK_INT >= 25) {
+                try {
+                    android.content.pm.ShortcutManager manager=getSystemService(android.content.pm.ShortcutManager.class);
+                    if(manager!=null) {
+                        Intent guideIntent=new Intent(this,WelcomeActivity.class)
+                            .setAction(Intent.ACTION_VIEW).putExtra("showGuide",true);
+                        android.content.pm.ShortcutInfo shortcut=new android.content.pm.ShortcutInfo.Builder(this,"practice-guide")
+                            .setShortLabel("Practice guide").setLongLabel("Practice guide / कार्यालय मार्गदर्शक")
+                            .setIcon(android.graphics.drawable.Icon.createWithResource(this,R.drawable.office_mark))
+                            .setIntent(guideIntent).build();
+                        manager.addDynamicShortcuts(java.util.Collections.singletonList(shortcut));
+                    }
+                } catch(RuntimeException ignored) { /* Optional launcher shortcut. */ }
+            }
+            try {
+                startActivity(new Intent(this,com.google.androidbrowserhelper.trusted.LauncherActivity.class));
+                leaving=true;
+                finish();
+                return;
+            } catch(android.content.ActivityNotFoundException ignored) {
+                // Retain the existing recovery screen if the trusted launcher is unavailable.
+            }
+        }
         ScrollView scroll=new ScrollView(this);
         scroll.setBackgroundColor(NAVY); scroll.setFillViewport(true);
         scroll.setClipToPadding(true); scroll.setVerticalScrollBarEnabled(false);
