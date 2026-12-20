@@ -110,7 +110,10 @@ public final class WelcomeActivity extends Activity {
                             .setShortLabel("Practice guide").setLongLabel("Practice guide / कार्यालय मार्गदर्शक")
                             .setIcon(android.graphics.drawable.Icon.createWithResource(this,R.drawable.office_mark))
                             .setIntent(guideIntent).build();
-                        manager.addDynamicShortcuts(java.util.Collections.singletonList(shortcut));
+                        new Thread(() -> {
+                            try { manager.addDynamicShortcuts(java.util.Collections.singletonList(shortcut)); }
+                            catch (RuntimeException ignored) { /* Optional launcher shortcut. */ }
+                        }, "aop-shortcut").start();
                     }
                 } catch(RuntimeException ignored) { /* Optional launcher shortcut. */ }
             }
