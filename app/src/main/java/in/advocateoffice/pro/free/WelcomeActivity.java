@@ -121,7 +121,7 @@ public final class WelcomeActivity extends Activity {
             }
         }
         ScrollView scroll=new ScrollView(this);
-        scroll.setBackgroundColor(NAVY); scroll.setFillViewport(true);
+        scroll.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,new int[]{NAVY,0xff203B55,NAVY})); scroll.setFillViewport(true);
         scroll.setClipToPadding(true); scroll.setVerticalScrollBarEnabled(false);
         android.widget.FrameLayout frame=new android.widget.FrameLayout(this);
         frame.setPadding(dp(12),dp(24),dp(12),dp(28));
@@ -224,6 +224,12 @@ public final class WelcomeActivity extends Activity {
     private void renderChapter(){
         position.setText("Guide "+(chapter+1)+" of "+TOPICS.length);
         chapterHeading.setText(TOPICS[chapter][0]);chapterCopy.setText(TOPICS[chapter][1]);
+        if(android.os.Build.VERSION.SDK_INT>=26 && android.animation.ValueAnimator.areAnimatorsEnabled()) {
+            for(TextView view:new TextView[]{chapterHeading,chapterCopy}) {
+                view.animate().cancel();view.setAlpha(0.65f);view.setTranslationY(dp(5));
+                view.animate().alpha(1f).translationY(0f).setDuration(220).start();
+            }
+        }
         previous.setVisibility(chapter==0?View.GONE:View.VISIBLE);
         next.setVisibility(chapter==TOPICS.length-1?View.GONE:View.VISIBLE);
         if(guideScroll!=null)guideScroll.post(()->guideScroll.smoothScrollTo(0,0));
