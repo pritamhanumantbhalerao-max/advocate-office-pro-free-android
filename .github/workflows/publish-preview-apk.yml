@@ -1,0 +1,47 @@
+name: Publish verified Android preview APK
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-preview-apk.yml'
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: publish-android-preview-2-4-5
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download verified APK from successful build
+        uses: actions/download-artifact@v4
+        with:
+          name: Advocate-Office-PRO-Free-2.4.5-Debug-APK
+          run-id: 50671343450
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: verified-apk
+      - name: Validate and publish immutable test release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s verified-apk/app-debug.apk
+          unzip -tq verified-apk/app-debug.apk
+          mkdir -p release-output
+          cp verified-apk/app-debug.apk release-output/Advocate-Office-PRO-2.4.5-Test.apk
+          (cd release-output && sha256sum Advocate-Office-PRO-2.4.5-Test.apk > SHA256.txt)
+          tag=v2.4.5-test
+          if gh release view "$tag" --repo "$GH_REPO" >/dev/null 2>&1; then
+            mkdir -p existing
+            gh release download "$tag" --repo "$GH_REPO" --pattern Advocate-Office-PRO-2.4.5-Test.apk --dir existing
+            cmp release-output/Advocate-Office-PRO-2.4.5-Test.apk existing/Advocate-Office-PRO-2.4.5-Test.apk
+            echo "Identical APK is already published."
+          else
+            gh release create "$tag" release-output/Advocate-Office-PRO-2.4.5-Test.apk release-output/SHA256.txt --repo "$GH_REPO" --target 41a47fba5fbd53cb727a3956a4a4b5ffc4bf7bf0 --prerelease --title "Advocate Office PRO 2.4.5 (Android test preview)" --notes "Installable Android test preview from successful workflow run 50671343450. Android 7.0 or newer. The app loads the current live Advocate Office PRO website, including Premium UI V6. Google demo ads only; no live advertising earnings. This APK uses debug signing and is not a production-signed Play Store release. Use only for testing; keep client records in the authenticated web office."
+          fi
