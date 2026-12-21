@@ -22,6 +22,7 @@ public final class OfficeActivity extends ComponentActivity {
     private NativeAds ads;
     private CourtExportLink courtExport;
     private DocumentPdfShare documentPdf;
+    private ReminderBridge reminders;
     private Uri cameraOutput;
     private OfficeSplash splash;
     private boolean resumed, pageReady, checking, backInFlight;
@@ -37,6 +38,7 @@ public final class OfficeActivity extends ComponentActivity {
     private final Runnable checkAds=new Runnable(){@Override public void run(){
         if(!resumed||isFinishing()||isDestroyed())return;
         updateAdEligibility();
+        if(reminders!=null)reminders.refresh();
         handler.postDelayed(this,850);
     }};
     private void updateAdEligibility(){
@@ -98,7 +100,7 @@ public final class OfficeActivity extends ComponentActivity {
         if(BuildConfig.ADS_OFFICE_ENABLED)ads=new NativeAds(this,root,false);
         WebSettings settings=web.getSettings();
         settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);
-        settings.setUserAgentString(settings.getUserAgentString()+" AdvProDocumentNative/1");
+        settings.setUserAgentString(settings.getUserAgentString()+" AdvProDocumentNative/1 AdvProDailyReminder/1");
         settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setSupportMultipleWindows(false);
@@ -134,13 +136,17 @@ public final class OfficeActivity extends ComponentActivity {
             if(!resumed||!pageReady||failed||web==null||web.getUrl()==null)return false;
             Uri current=Uri.parse(web.getUrl());return firstParty(current)&&"/office.html".equals(current.getPath());
         });
+        reminders=new ReminderBridge(this,web,()->{
+            if(!resumed||!pageReady||failed||web==null||web.getUrl()==null)return false;
+            Uri current=Uri.parse(web.getUrl());return firstParty(current)&&"/office.html".equals(current.getPath());
+        },getIntent().getBooleanExtra(NativeReminders.OPEN,false));
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest request){
                 if(!request.isForMainFrame())return false;
-                Uri uri=request.getUrl();if(documentPdf!=null&&documentPdf.command(uri,request.hasGesture()))return true;if(courtExport!=null&&courtExport.command(uri,request.hasGesture()))return true;if(firstParty(uri))return false;external(uri);return true;
+                Uri uri=request.getUrl();if(reminders!=null&&reminders.command(uri,request.hasGesture()))return true;if(documentPdf!=null&&documentPdf.command(uri,request.hasGesture()))return true;if(courtExport!=null&&courtExport.command(uri,request.hasGesture()))return true;if(firstParty(uri))return false;external(uri);return true;
             }
             @Override public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon){
-                pageReady=false;navigationEpoch++;checking=false;backInFlight=false;hideAds();if(courtExport!=null)courtExport.invalidate();if(documentPdf!=null)documentPdf.invalidate();
+                pageReady=false;navigationEpoch++;checking=false;backInFlight=false;hideAds();if(reminders!=null)reminders.pageStarted(url);if(courtExport!=null)courtExport.invalidate();if(documentPdf!=null)documentPdf.invalidate();
             }
             @Override public void onReceivedError(WebView v,WebResourceRequest req,WebResourceError err){
                 if(req.isForMainFrame()){failed=true;hideAds();if(splash!=null)splash.fail();message.setText("Could not load the office. Check your internet connection.");message.setVisibility(View.VISIBLE);retry.setVisibility(View.VISIBLE);}
@@ -203,15 +209,17 @@ public final class OfficeActivity extends ComponentActivity {
             fileCallback.onReceiveValue(chosen);fileCallback=null;cameraOutput=null;
         }
     }
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(reminders!=null&&intent.getBooleanExtra(NativeReminders.OPEN,false))reminders.open();}
+    @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){super.onRequestPermissionsResult(request,permissions,results);if(reminders!=null)reminders.permissionResult(request,results);}
     @Override protected void onResume(){
         super.onResume();resumed=true;if(web!=null)web.onResume();
         if(ads!=null)ads.resume();handler.removeCallbacks(checkAds);handler.post(checkAds);if(courtExport!=null)courtExport.resume();
     }
     @Override protected void onPause(){
-        resumed=false;navigationEpoch++;checking=false;handler.removeCallbacks(checkAds);hideAds();if(courtExport!=null)courtExport.invalidate();if(documentPdf!=null)documentPdf.invalidate();
+        resumed=false;navigationEpoch++;checking=false;handler.removeCallbacks(checkAds);hideAds();if(reminders!=null)reminders.paused();if(courtExport!=null)courtExport.invalidate();if(documentPdf!=null)documentPdf.invalidate();
         if(ads!=null)ads.pause();if(web!=null)web.onPause();super.onPause();
     }
-    @Override protected void onDestroy(){handler.removeCallbacks(checkAds);if(courtExport!=null)courtExport.destroy();if(documentPdf!=null)documentPdf.destroy();if(splash!=null)splash.destroy();if(ads!=null)ads.destroy();if(fileCallback!=null)fileCallback.onReceiveValue(null);if(web!=null){root.removeView(web);web.destroy();}super.onDestroy();}
+    @Override protected void onDestroy(){handler.removeCallbacks(checkAds);if(reminders!=null)reminders.destroy();if(courtExport!=null)courtExport.destroy();if(documentPdf!=null)documentPdf.destroy();if(splash!=null)splash.destroy();if(ads!=null)ads.destroy();if(fileCallback!=null)fileCallback.onReceiveValue(null);if(web!=null){root.removeView(web);web.destroy();}super.onDestroy();}
 }
 
 
