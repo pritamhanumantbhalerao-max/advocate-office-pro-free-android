@@ -47,16 +47,22 @@ import re,xml.etree.ElementTree as ET
 for n in ET.parse('smoke-output/refresh.xml').iter('node'):
     if n.get('class')=='android.webkit.WebView':
         a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds','')))
-        x=(a+c)//2;y=b+20
-        print(x,y,x,min(d-20,y+380));break
+        # Start inside the header, clear of Android's status-bar pull zone.
+        x=(a+c)//2;y=b+145
+        print(x,y,x,min(d-20,y+540));break
 else: raise SystemExit('WebView bounds missing')
 PYPULL
 )
-adb shell input swipe $coords 450
-sleep 1
+adb shell input swipe $coords 550
+sleep 2
 ui_dump
 grep -q 'Unsaved changes may be lost' smoke-output/refresh.xml
 }
+for n in $(seq 1 10); do
+ ui_dump
+ if grep -qi 'username' smoke-output/refresh.xml; then break; fi
+ sleep 2
+done
 pull_refresh
 coords=$(ui_center 'Cancel')
 adb shell input tap $coords
