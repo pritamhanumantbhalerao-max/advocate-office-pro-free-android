@@ -29,7 +29,6 @@ public final class OfficeActivity extends ComponentActivity {
         "var sync=document.getElementById('smartSync');if(!sync||!['loaded','saved'].includes(sync.dataset.state))return false;" +
         "if(document.querySelector('dialog[open],[aria-modal=true],#cashEditOverlay:not([hidden])'))return false;" +
         "return !!document.querySelector('#dashboard.page:not(.hidden),#caseList.page:not(.hidden),#invoices.page:not(.hidden),#clients.page:not(.hidden)');}catch(e){return false;}})()";
-    private NativeAds ads;
     private CourtExportLink courtExport;
     private DocumentPdfShare documentPdf;
     private ReminderBridge reminders;
@@ -38,37 +37,35 @@ public final class OfficeActivity extends ComponentActivity {
     private boolean resumed, pageReady, checking, backInFlight;
     private int navigationEpoch;
     private final Handler handler=new Handler(Looper.getMainLooper());
-    // Only a boolean is returned from the first-party page. No office data goes to the ad SDK.
-    private static final String AD_ELIGIBILITY =
+    // Only a boolean is returned from the first-party page.
+    private static final String GUIDE_ELIGIBILITY =
         "(function(){try{if(location.pathname!='/office.html'||!document.body||document.body.classList.contains('locked'))return false;" +
         "var f=document.activeElement;if(f&&f.matches('input,textarea,select,[contenteditable=true]'))return false;" +
         "var modal=document.querySelector('#cashEditOverlay:not([hidden]),#invoicePreview:not(.hidden),dialog[open],[aria-modal=true]');if(modal)return false;" +
         "if(document.getElementById('mobileMenu')&&!document.getElementById('mobileMenu').hidden)return false;" +
         "return !!document.querySelector('#dashboard.page:not(.hidden),#invoices.page:not(.hidden),#caseList.page:not(.hidden),#wallet.page:not(.hidden),#officeTools.page:not(.hidden),#clients.page:not(.hidden)');}catch(e){return false;}})()";
-    private final Runnable checkAds=new Runnable(){@Override public void run(){
+    private final Runnable checkOfficeState=new Runnable(){@Override public void run(){
         if(!resumed||isFinishing()||isDestroyed())return;
-        updateAdEligibility();
+        updateGuideVisibility();
         if(reminders!=null)reminders.refresh();
         handler.postDelayed(this,850);
     }};
-    private void updateAdEligibility(){
-        if(web==null||!resumed||!pageReady||failed||(splash!=null&&splash.showing())||web.getUrl()==null) {hideAds();return;}
+    private void updateGuideVisibility(){
+        if(web==null||!resumed||!pageReady||failed||(splash!=null&&splash.showing())||web.getUrl()==null) {hideGuides();return;}
         Uri uri=Uri.parse(web.getUrl());
-        if(!firstParty(uri)||!"/office.html".equals(uri.getPath())){hideAds();return;}
+        if(!firstParty(uri)||!"/office.html".equals(uri.getPath())){hideGuides();return;}
         if(android.os.Build.VERSION.SDK_INT>=30 && root.getRootWindowInsets()!=null &&
-            root.getRootWindowInsets().isVisible(android.view.WindowInsets.Type.ime())){hideAds();return;}
+            root.getRootWindowInsets().isVisible(android.view.WindowInsets.Type.ime())){hideGuides();return;}
         if(checking)return;
         checking=true;final int epoch=navigationEpoch;
-        web.evaluateJavascript(AD_ELIGIBILITY,value->{
+        web.evaluateJavascript(GUIDE_ELIGIBILITY,value->{
             checking=false;
             if(epoch!=navigationEpoch||!resumed||!pageReady||failed||isFinishing()||isDestroyed())return;
             boolean eligible="true".equals(value);
             guides.setVisibility(eligible?View.VISIBLE:View.GONE);
-            if(ads!=null)ads.setEligible(eligible);
         });
     }
-    private void hideAds(){
-        if(ads!=null)ads.setEligible(false);
+    private void hideGuides(){
         if(guides!=null)guides.setVisibility(View.GONE);
     }
 
@@ -99,12 +96,12 @@ public final class OfficeActivity extends ComponentActivity {
         web.setContentDescription("Office sign in and workspace");
         LinearLayout refreshBar=new LinearLayout(this);refreshBar.setOrientation(LinearLayout.HORIZONTAL);
         refreshBar.setGravity(android.view.Gravity.END|android.view.Gravity.CENTER_VERTICAL);
-        refreshBar.setBackgroundColor(0xff142842);refreshBar.setPadding(dp(8),0,dp(8),0);
+        refreshBar.setBackgroundColor(0xff103f37);refreshBar.setPadding(dp(8),0,dp(8),0);
         refreshProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleSmall);
         refreshProgress.setIndeterminate(true);refreshProgress.setVisibility(View.GONE);
         refreshProgress.setContentDescription("Refreshing office");refreshBar.addView(refreshProgress,new LinearLayout.LayoutParams(dp(24),dp(24)));
         refreshButton=new Button(this);refreshButton.setText("↻ Refresh / रिफ्रेश");refreshButton.setAllCaps(false);
-        refreshButton.setTextColor(0xffffdf91);refreshButton.setTextSize(13);refreshButton.setMinHeight(dp(44));
+        refreshButton.setTextColor(0xffd7f4e1);refreshButton.setTextSize(13);refreshButton.setMinHeight(dp(44));
         refreshButton.setBackgroundColor(0x00000000);refreshButton.setEnabled(false);
         refreshButton.setContentDescription("Refresh office");refreshBar.addView(refreshButton,new LinearLayout.LayoutParams(-2,dp(44)));
         root.addView(refreshBar,new LinearLayout.LayoutParams(-1,dp(44)));
@@ -116,11 +113,14 @@ public final class OfficeActivity extends ComponentActivity {
         root.addView(message,new LinearLayout.LayoutParams(-1,-2));message.setVisibility(View.GONE);
         retry=new Button(this);retry.setText("Retry sign in");root.addView(retry);retry.setVisibility(View.GONE);
         retry.setOnClickListener(v->{ failed=false;message.setVisibility(View.GONE);retry.setVisibility(View.GONE);web.loadUrl(getString(R.string.launch_url)); });
-        guides=new Button(this);guides.setText("Practice Guides / कार्यालय मार्गदर्शक");
+        guides=new Button(this);guides.setText("Guides / मार्गदर्शक");
         guides.setTextSize(13);guides.setAllCaps(false);guides.setVisibility(View.GONE);
-        root.addView(guides,new LinearLayout.LayoutParams(-1,-2));
+        guides.setContentDescription("Practice Guides / कार्यालय मार्गदर्शक");
+        guides.setBackgroundColor(0x00000000);guides.setTextColor(0xffd7f4e1);
+        guides.setPadding(dp(2),0,dp(2),0);guides.setSingleLine(true);
+        guides.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        refreshBar.addView(guides,0,new LinearLayout.LayoutParams(0,dp(44),1));
         guides.setOnClickListener(v->startActivity(new Intent(this,WelcomeActivity.class).putExtra("showGuide",true)));
-        if(BuildConfig.ADS_OFFICE_ENABLED)ads=new NativeAds(this,root,false);
         WebSettings settings=web.getSettings();
         settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);
         settings.setUserAgentString(settings.getUserAgentString()+" AdvProDocumentNative/1 AdvProDailyReminder/1");
@@ -169,16 +169,16 @@ public final class OfficeActivity extends ComponentActivity {
                 Uri uri=request.getUrl();if(reminders!=null&&reminders.command(uri,request.hasGesture()))return true;if(documentPdf!=null&&documentPdf.command(uri,request.hasGesture()))return true;if(courtExport!=null&&courtExport.command(uri,request.hasGesture()))return true;if(firstParty(uri))return false;external(uri);return true;
             }
             @Override public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon){
-                pageReady=false;navigationEpoch++;checking=false;backInFlight=false;refreshInFlight=false;refreshButton.setEnabled(false);refreshProgress.setVisibility(View.VISIBLE);hideAds();if(reminders!=null)reminders.pageStarted(url);if(courtExport!=null)courtExport.invalidate();if(documentPdf!=null)documentPdf.invalidate();
+                pageReady=false;navigationEpoch++;checking=false;backInFlight=false;refreshInFlight=false;refreshButton.setEnabled(false);refreshProgress.setVisibility(View.VISIBLE);hideGuides();if(reminders!=null)reminders.pageStarted(url);if(courtExport!=null)courtExport.invalidate();if(documentPdf!=null)documentPdf.invalidate();
             }
             @Override public void onReceivedError(WebView v,WebResourceRequest req,WebResourceError err){
-                if(req.isForMainFrame()){failed=true;refreshFinished();hideAds();if(splash!=null)splash.fail();message.setText("Could not load the office. Check your internet connection.");message.setVisibility(View.VISIBLE);retry.setVisibility(View.VISIBLE);}
+                if(req.isForMainFrame()){failed=true;refreshFinished();hideGuides();if(splash!=null)splash.fail();message.setText("Could not load the office. Check your internet connection.");message.setVisibility(View.VISIBLE);retry.setVisibility(View.VISIBLE);}
             }
             @Override public void onReceivedSslError(WebView v,SslErrorHandler h,android.net.http.SslError err) {
-                h.cancel();failed=true;refreshFinished();hideAds();if(splash!=null)splash.fail();message.setText("Secure connection unavailable. Please try again.");message.setVisibility(View.VISIBLE);retry.setVisibility(View.VISIBLE);
+                h.cancel();failed=true;refreshFinished();hideGuides();if(splash!=null)splash.fail();message.setText("Secure connection unavailable. Please try again.");message.setVisibility(View.VISIBLE);retry.setVisibility(View.VISIBLE);
             }
             @Override public void onPageFinished(WebView v,String u){
-                if(!failed){pageReady=true;refreshFinished();message.setVisibility(View.GONE);retry.setVisibility(View.GONE);if(splash!=null)splash.finish();updateAdEligibility();if(courtExport!=null)courtExport.resume();}
+                if(!failed){pageReady=true;refreshFinished();message.setVisibility(View.GONE);retry.setVisibility(View.GONE);if(splash!=null)splash.finish();updateGuideVisibility();if(courtExport!=null)courtExport.resume();}
             }
         });
         web.setDownloadListener((url,ua,disposition,mime,length)->{
@@ -247,7 +247,7 @@ public final class OfficeActivity extends ComponentActivity {
             refreshInFlight=false;
             if(epoch!=navigationEpoch||!canRequestRefresh())return;
             if(!"true".equals(result)){refreshBlocked();return;}
-            refreshButton.setEnabled(false);refreshProgress.setVisibility(View.VISIBLE);hideAds();web.reload();
+            refreshButton.setEnabled(false);refreshProgress.setVisibility(View.VISIBLE);hideGuides();web.reload();
             android.util.Log.i("AOPOffice","User-confirmed office refresh");
         });
     }
@@ -289,13 +289,13 @@ public final class OfficeActivity extends ComponentActivity {
     @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){super.onRequestPermissionsResult(request,permissions,results);if(reminders!=null)reminders.permissionResult(request,results);}
     @Override protected void onResume(){
         super.onResume();resumed=true;if(web!=null)web.onResume();
-        if(ads!=null)ads.resume();handler.removeCallbacks(checkAds);handler.post(checkAds);if(courtExport!=null)courtExport.resume();
+        handler.removeCallbacks(checkOfficeState);handler.post(checkOfficeState);if(courtExport!=null)courtExport.resume();
     }
     @Override protected void onPause(){
-        resumed=false;navigationEpoch++;refreshInFlight=false;pullTracking=false;checking=false;handler.removeCallbacks(checkAds);hideAds();if(reminders!=null)reminders.paused();if(courtExport!=null)courtExport.invalidate();if(documentPdf!=null)documentPdf.invalidate();
-        if(ads!=null)ads.pause();if(web!=null)web.onPause();super.onPause();
+        resumed=false;navigationEpoch++;refreshInFlight=false;pullTracking=false;checking=false;handler.removeCallbacks(checkOfficeState);hideGuides();if(reminders!=null)reminders.paused();if(courtExport!=null)courtExport.invalidate();if(documentPdf!=null)documentPdf.invalidate();
+        if(web!=null)web.onPause();super.onPause();
     }
-    @Override protected void onDestroy(){handler.removeCallbacks(checkAds);if(reminders!=null)reminders.destroy();if(courtExport!=null)courtExport.destroy();if(documentPdf!=null)documentPdf.destroy();if(splash!=null)splash.destroy();if(ads!=null)ads.destroy();if(fileCallback!=null)fileCallback.onReceiveValue(null);if(web!=null){root.removeView(web);web.destroy();}super.onDestroy();}
+    @Override protected void onDestroy(){handler.removeCallbacks(checkOfficeState);if(reminders!=null)reminders.destroy();if(courtExport!=null)courtExport.destroy();if(documentPdf!=null)documentPdf.destroy();if(splash!=null)splash.destroy();if(fileCallback!=null)fileCallback.onReceiveValue(null);if(web!=null){root.removeView(web);web.destroy();}super.onDestroy();}
 }
 
 

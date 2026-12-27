@@ -12,10 +12,9 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.ScrollView;
 
-/** Native advertising surface, separate from the authenticated office. */
+/** Native practice guide, separate from the authenticated office. */
 public final class WelcomeActivity extends Activity {
     private boolean leaving;
-    private NativeAds ads;
     private int chapter;
     private TextView chapterHeading, chapterCopy, position;
     private Button previous, next;
@@ -187,8 +186,7 @@ public final class WelcomeActivity extends Activity {
             previous.setOnClickListener(v->{if(chapter>0){chapter--;renderChapter();}});
             next.setOnClickListener(v->{
                 if(chapter>=TOPICS.length-1)return;
-                Runnable proceed=()->{chapter++;renderChapter();};
-                if(ads!=null)ads.nextChapter(proceed);else proceed.run();
+                chapter++;renderChapter();
             });
             Button allGuides=action("More practice guides",false);add(page,allGuides,16);
             allGuides.setOnClickListener(v -> {
@@ -203,10 +201,9 @@ public final class WelcomeActivity extends Activity {
         if(guide){
             LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(NAVY);
             root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-            ads=new NativeAds(this,root,true);
             setContentView(root);
             configureBars(scroll);
-            // Apply system insets once to the entire layout, including the native banner.
+            // Apply system insets once to the entire layout, without reducing the scrollable area twice.
             scroll.setOnApplyWindowInsetsListener(null);
             root.setOnApplyWindowInsetsListener((v,i)->{
                 if(android.os.Build.VERSION.SDK_INT>=30){
@@ -216,7 +213,6 @@ public final class WelcomeActivity extends Activity {
                 return i;
             });
             root.requestApplyInsets();
-            ads.setEligible(true);
         }else{
             setContentView(scroll);configureBars(scroll);scroll.requestApplyInsets();
         }
@@ -233,9 +229,6 @@ public final class WelcomeActivity extends Activity {
         previous.setVisibility(chapter==0?View.GONE:View.VISIBLE);
         next.setVisibility(chapter==TOPICS.length-1?View.GONE:View.VISIBLE);
         if(guideScroll!=null)guideScroll.post(()->guideScroll.smoothScrollTo(0,0));
-        if(ads!=null)ads.setEligible(true);
     }
-    @Override protected void onPause(){if(ads!=null)ads.pause();super.onPause();}
-    @Override protected void onResume(){super.onResume();if(ads!=null)ads.resume();}
-    @Override protected void onDestroy(){leaving=true;if(ads!=null)ads.destroy();super.onDestroy();}
+    @Override protected void onDestroy(){leaving=true;super.onDestroy();}
 }
