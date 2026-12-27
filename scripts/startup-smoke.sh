@@ -39,34 +39,9 @@ for n in ET.parse('smoke-output/refresh.xml').iter('node'):
 else: raise SystemExit(1)
 PYUI
 }
-for n in $(seq 1 10); do
+pull_refresh() {
  ui_dump
- if coords=$(ui_center 'Refresh office'); then break; fi
- sleep 2
-done
-coords=$(ui_center 'Refresh office')
-adb shell input tap $coords
-sleep 1
-ui_dump
-grep -q 'Unsaved changes may be lost' smoke-output/refresh.xml
-coords=$(ui_center 'Cancel')
-adb shell input tap $coords
-sleep 1
-ui_dump
-coords=$(ui_center 'Refresh office')
-adb shell input tap $coords
-sleep 1
-ui_dump
-coords=$(ui_center 'Refresh')
-adb shell input tap $coords
-sleep 3
-adb logcat -d -s AOPOffice:I | grep -F 'User-confirmed office refresh'
-# Wait for page completion before testing pull gesture.
-for n in $(seq 1 10); do
- ui_dump
- if coords=$(ui_center 'Refresh office'); then break; fi
- sleep 2
-done
+ if grep -q 'content-desc="Refresh office"' smoke-output/refresh.xml; then exit 1; fi
 coords=$(python3 - <<'PYPULL'
 import re,xml.etree.ElementTree as ET
 for n in ET.parse('smoke-output/refresh.xml').iter('node'):
@@ -81,8 +56,16 @@ adb shell input swipe $coords 450
 sleep 1
 ui_dump
 grep -q 'Unsaved changes may be lost' smoke-output/refresh.xml
+}
+pull_refresh
 coords=$(ui_center 'Cancel')
 adb shell input tap $coords
+sleep 1
+pull_refresh
+coords=$(ui_center 'Refresh')
+adb shell input tap $coords
+sleep 3
+adb logcat -d -s AOPOffice:I | grep -F 'User-confirmed office refresh'
 echo 'PASS: refresh confirmation, cancellation, reload and pull gesture.'
 
 adb shell am force-stop "$pkg"
