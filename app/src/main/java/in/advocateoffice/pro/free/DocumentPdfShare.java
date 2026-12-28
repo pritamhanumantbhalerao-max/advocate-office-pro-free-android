@@ -35,7 +35,7 @@ final class DocumentPdfShare {
     boolean command(Uri uri,boolean gesture){
         if(!"advpro".equals(uri.getScheme())||!"document-pdf".equals(uri.getHost()))return false;
         String path=uri.getPath();
-        if(!gesture||!allowed.getAsBoolean()||uri.getQuery()!=null||uri.getFragment()!=null||uri.getPort()!=-1||uri.getUserInfo()!=null||(!"/share".equals(path)&&!"/save".equals(path)))return true;
+        if(!gesture||!allowed.getAsBoolean()||uri.getQuery()!=null||uri.getFragment()!=null||uri.getPort()!=-1||uri.getUserInfo()!=null||(!"/whatsapp".equals(path)&&!"/share".equals(path)&&!"/save".equals(path)))return true;
         if(transferring||pendingSave!=null)return true;
         int job=++generation;transferring=true;
         web.evaluateJavascript("typeof window.aopDocumentExportInfo==='function'?window.aopDocumentExportInfo():''",raw->{
@@ -52,12 +52,12 @@ final class DocumentPdfShare {
                 File session=new File(dir,java.util.UUID.randomUUID().toString());
                 if(!session.mkdirs())throw new Exception();
                 reading=new File(session,name);stream=new FileOutputStream(reading);
-                read(job,token,name,count,length,0,"/share".equals(path));
+                read(job,token,name,count,length,0,path);
             }catch(Exception e){fail();}
         });return true;
     }
     private boolean valid(int job){return job==generation&&transferring&&allowed.getAsBoolean()&&!activity.isFinishing()&&!activity.isDestroyed();}
-    private void read(int job,String token,String name,int bytes,int length,int offset,boolean share){
+    private void read(int job,String token,String name,int bytes,int length,int offset,String path){
         if(!valid(job))return;
         int size=Math.min(CHUNK,length-offset);
         web.evaluateJavascript("window.aopDocumentExportChunk("+JSONObject.quote(token)+","+offset+","+size+")",raw->{
@@ -70,14 +70,25 @@ final class DocumentPdfShare {
                 byte[] decoded=Base64.decode(b64,Base64.NO_WRAP);
                 if(offset==0&&(decoded.length<5||decoded[0]!='%'||decoded[1]!='P'||decoded[2]!='D'||decoded[3]!='F'||decoded[4]!='-'))throw new Exception();
                 stream.write(decoded);
-                if(offset+size<length){read(job,token,name,bytes,length,offset+size,share);return;}
+                if(offset+size<length){read(job,token,name,bytes,length,offset+size,path);return;}
                 stream.close();stream=null;
                 if(reading.length()!=bytes)throw new Exception();
                 File file=reading;reading=null;transferring=false;
-                if(share){
+                if(!"/save".equals(path)){
                     Uri content=FileProvider.getUriForFile(activity,activity.getPackageName()+".documentfiles",file);
                     Intent send=new Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM,content);
                     send.setClipData(ClipData.newRawUri("PDF",content));send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    if("/whatsapp".equals(path)){
+                        // Keep the recipient and final confirmation in WhatsApp.
+                        for(String target:new String[]{"com.whatsapp","com.whatsapp.w4b"}){
+                            try{
+                                activity.startActivity(new Intent(send).setPackage(target));
+                                return;
+                            }catch(android.content.ActivityNotFoundException | SecurityException unavailable){
+                                // Try the other client, then the system chooser.
+                            }
+                        }
+                    }
                     activity.startActivity(Intent.createChooser(send,"Share PDF with WhatsApp or another app"));
                 }else{
                     pendingSave=file;

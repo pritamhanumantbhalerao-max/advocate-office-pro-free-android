@@ -87,7 +87,7 @@ public final class OfficeActivity extends ComponentActivity {
         installRecoveryScreen();
         WebSettings settings=web.getSettings();
         settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);
-        settings.setUserAgentString(settings.getUserAgentString()+" AdvProDocumentNative/1 AdvProDailyReminder/1");
+        settings.setUserAgentString(settings.getUserAgentString()+" AdvProDocumentNative/1 AdvProWhatsAppPdf/1 AdvProDailyReminder/1");
         settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setSupportMultipleWindows(false);
