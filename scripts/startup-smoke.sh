@@ -72,6 +72,8 @@ for n in 1 2; do
  adb pull /sdcard/aop-ui.xml "smoke-output/login-$n.xml"
  if grep -qE 'Open your office|Google test advertisement|Advertising privacy choices' "smoke-output/login-$n.xml"; then exit 1; fi
 done
+adb logcat -d -s AOPOffice:I | grep -F 'Courthouse intro drawn'
+echo 'PASS: native courthouse and title rendered on startup.'
 # Verify refresh using the same emulator and test-only APK; cancel first.
 pull_refresh() {
  ui_dump
