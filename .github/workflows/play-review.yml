@@ -1,0 +1,42 @@
+name: Play offline release preflight
+on:
+  workflow_dispatch:
+  push:
+    branches: [play-review-2414]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: ''
+      - name: Install Android SDK packages
+        run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - name: Verify ad removal and practice guides
+        run: node scripts/ad-eligibility-test.cjs
+      - name: Android lint (debug and release)
+        run: gradle --no-daemon --console=plain :app:lintRelease :app:bundleRelease
+      - name: Verify unsigned bundle
+        run: |
+          set -eu
+          cp app/build/outputs/bundle/release/app-release.aab Advocate-Office-PRO-2.4.14-unsigned.aab
+          unzip -tq Advocate-Office-PRO-2.4.14-unsigned.aab
+          unzip -Z1 Advocate-Office-PRO-2.4.14-unsigned.aab | grep -Fx base/manifest/AndroidManifest.xml
+          sha256sum Advocate-Office-PRO-2.4.14-unsigned.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: play-review
+          path: Advocate-Office-PRO-2.4.14-unsigned.aab
+          retention-days: 3
