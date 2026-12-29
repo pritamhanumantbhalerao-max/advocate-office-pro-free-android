@@ -1,0 +1,49 @@
+name: Android screen capture
+on:
+  push:
+    branches: [office-film-2414]
+permissions:
+  contents: read
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: pritamhanumantbhalerao-max/advocate-office-pro-free-info
+          ref: e6807dba2e9ea56e2c72e71fd166a7c175456766
+          path: frontend
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: ''
+      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - run: |
+          bash film/setup.sh
+          gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OWNER="root", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash film/record.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          path: footage/
+          name: office-film
+          retention-days: 2
